@@ -2,8 +2,10 @@
 
 export const FILTERS = [
   { id: 'none', name: 'Normal', icon: '✨' },
-  { id: 'beauty', name: 'Beauty', icon: '💄', face: true },
-  { id: 'fresh', name: 'Fresh glow', icon: '🌷', face: true, tone: 'soft' },
+  // `beauty` runs the GPU skin pass (beauty.js) on the whole frame before any lens is drawn.
+  { id: 'fair', name: 'Fair glow', icon: '🤍', face: true, beauty: { smooth: 0.8, whiten: 0.85, polish: 0.8 } },
+  { id: 'beauty', name: 'Beauty', icon: '💄', face: true, beauty: { smooth: 0.9, whiten: 0.55, polish: 0.7 } },
+  { id: 'fresh', name: 'Fresh glow', icon: '🌷', face: true, beauty: { smooth: 0.65, whiten: 0.4, polish: 0.6 } },
   { id: 'puppy', name: 'Puppy', icon: '🐶', face: true },
   { id: 'hearts', name: 'In love', icon: '😍', face: true },
   { id: 'crown', name: 'Royal', icon: '👑', face: true },
@@ -349,38 +351,6 @@ function addPoly(ctx, g, idx, grow = 1) {
   ctx.closePath();
 }
 
-let softCanvas = null;
-/** Skin smoothing: a soft (downscaled) copy of the frame, clipped to the face minus eyes/brows/lips. */
-function smoothSkin(ctx, g, strength = 0.5) {
-  const canvas = ctx.canvas;
-  const sw = Math.max(1, Math.round(canvas.width / 7)), sh = Math.max(1, Math.round(canvas.height / 7));
-  softCanvas ||= document.createElement('canvas');
-  if (softCanvas.width !== sw || softCanvas.height !== sh) { softCanvas.width = sw; softCanvas.height = sh; }
-  const sctx = softCanvas.getContext('2d');
-  sctx.drawImage(canvas, 0, 0, sw, sh);
-
-  ctx.save();
-  ctx.beginPath();
-  addPoly(ctx, g, FACE_OVAL, 0.96);
-  addPoly(ctx, g, EYE_L, 1.5);
-  addPoly(ctx, g, EYE_R, 1.5);
-  addPoly(ctx, g, BROW_L, 1.25);
-  addPoly(ctx, g, BROW_R, 1.25);
-  addPoly(ctx, g, LIPS_OUTER, 1.1);
-  ctx.clip('evenodd'); // clip is fixed in device space, so we can reset the transform below
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.globalAlpha = strength;
-  ctx.drawImage(softCanvas, 0, 0, canvas.width, canvas.height);
-  // gentle brighten
-  ctx.globalCompositeOperation = 'screen';
-  ctx.globalAlpha = 0.1;
-  ctx.fillStyle = '#ffe4ec';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.restore();
-}
-
 function tintLips(ctx, g, color, alpha) {
   ctx.save();
   ctx.beginPath();
@@ -391,9 +361,6 @@ function tintLips(ctx, g, color, alpha) {
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
   ctx.fillRect(g.center.x - g.faceW, g.center.y - g.faceH, g.faceW * 2, g.faceH * 2);
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.globalAlpha = alpha * 0.35;
-  ctx.fill();
   ctx.restore();
 }
 
@@ -430,18 +397,21 @@ function eyeSparkle(ctx, g, t) {
 }
 
 Object.assign(LENSES, {
-  // Glam: smooth skin, rosy lips, soft blush
-  beauty(ctx, g) {
-    smoothSkin(ctx, g, 0.55);
-    tintLips(ctx, g, '#e0115f', 0.75);
-    cheekGlow(ctx, g, 'rgba(255,90,140,A)', 0.55);
+  // Skin work happens in the GPU pass; lenses only add a hint of natural colour.
+  fair(ctx, g, t) {
+    tintLips(ctx, g, '#ff6b8f', 0.3);
+    eyeSparkle(ctx, g, t);
   },
 
-  // Natural: lighter smoothing, peachy cheeks, bright eyes, sparkles
+  beauty(ctx, g, t) {
+    tintLips(ctx, g, '#e8336f', 0.45);
+    cheekGlow(ctx, g, 'rgba(255,120,150,A)', 0.22);
+    eyeSparkle(ctx, g, t);
+  },
+
   fresh(ctx, g, t) {
-    smoothSkin(ctx, g, 0.4);
-    tintLips(ctx, g, '#ff7a8a', 0.45);
-    cheekGlow(ctx, g, 'rgba(255,160,120,A)', 0.45);
+    tintLips(ctx, g, '#ff8a80', 0.3);
+    cheekGlow(ctx, g, 'rgba(255,170,130,A)', 0.2);
     eyeSparkle(ctx, g, t);
     at(ctx, g.center, g.angle, () => {
       [[-0.62, -0.5], [0.6, -0.62], [0.68, 0.15]].forEach(([dx, dy], i) =>

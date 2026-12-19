@@ -20,10 +20,13 @@ function validateMedia(media, userId, type) {
   const url = String(media.url || '');
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   if (type !== 'snap' && !url.startsWith(`https://res.cloudinary.com/${cloud}/`)) fail(400, 'Invalid media URL');
+  // Private uploads keep no URL in the database; signed URLs are made fresh for each response.
+  const isPrivate = url.includes('/authenticated/');
   return {
     publicId,
     resourceType,
-    url: type === 'snap' ? null : url,
+    private: isPrivate || undefined,
+    url: type === 'snap' || isPrivate ? null : url,
     width: num(media.width),
     height: num(media.height),
     duration: num(media.duration),
@@ -116,7 +119,9 @@ async function remove(req, res, { id }) {
   if (!msg || msg.sender_id !== me.id) fail(404, 'Message not found');
   if (!msg.deleted_at) {
     await query('UPDATE messages SET deleted_at = now() WHERE id = $1', [msgId]);
-    if (msg.media_meta?.publicId) await destroyMedia(msg.media_meta.publicId, msg.media_meta.resourceType);
+    if (msg.media_meta?.publicId) {
+      await destroyMedia(msg.media_meta.publicId, msg.media_meta.resourceType, msg.media_meta.private ? 'authenticated' : 'upload');
+    }
     if (msg.snap_public_id && !msg.media_deleted) {
       await destroyMedia(msg.snap_public_id, msg.snap_resource_type, 'authenticated');
       await query('UPDATE snaps SET media_deleted = TRUE WHERE message_id = $1', [msgId]);

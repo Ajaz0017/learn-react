@@ -1,5 +1,6 @@
 import { query, one } from './db.js';
 import { fail } from './http.js';
+import { withSignedUrls } from './cloudinary.js';
 
 export const publicUser = (u) =>
   u && {
@@ -47,7 +48,7 @@ export function serializeMessage(r) {
     senderId: r.sender_id,
     type: r.type,
     body: deleted ? null : r.body,
-    media: deleted || r.type === 'snap' ? null : r.media_meta,
+    media: deleted || r.type === 'snap' ? null : withSignedUrls(r.media_meta, r.type),
     replyTo: r.reply_to,
     clientId: r.client_id,
     createdAt: r.created_at,

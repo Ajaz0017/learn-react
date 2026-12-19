@@ -16,7 +16,10 @@ const routes = [...auth, ...users, ...conversations, ...messages, ...media, ...r
 
 export async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const path = url.pathname.replace(/^\/api/, '') || '/';
+  // On Vercel, vercel.json rewrites /api/<path> to /api?__path=<path>; locally the path is used as-is.
+  const rewritten = url.searchParams.get('__path');
+  url.searchParams.delete('__path');
+  const path = rewritten != null ? `/${rewritten.replace(/^\/+/, '')}` : url.pathname.replace(/^\/api/, '') || '/';
   try {
     let pathMatched = false;
     for (const r of routes) {

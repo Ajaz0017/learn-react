@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Download, Infinity as InfinityIcon, Loader2, Repeat, Send, SwitchCamera, X } from 'lucide-react';
 import { FILTERS, applyTone, drawLens } from './filters.js';
 import { getLandmarker } from './landmarker.js';
+import { applyBeauty } from './beauty.js';
 import { sendSnap } from '../lib/send.js';
 import { useChat } from '../store/chat.js';
 import { toast } from '../store/ui.js';
@@ -119,6 +120,7 @@ export default function SnapCamera() {
         ctx.scale(-1, 1);
       }
       ctx.drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
+      if (f.beauty) applyBeauty(ctx, f.beauty);
       if (f.face && landmarkerRef.current) {
         const ts = Math.max(performance.now(), lastTs + 1);
         lastTs = ts;

@@ -200,6 +200,7 @@ function MessageBubble({ m, mine, meId, otherName, seen, groupStart, groupEnd, a
   const react = (emoji) => onReact(m, emoji);
 
   const isMedia = (m.type === 'image' || m.type === 'video') && !m.deleted;
+  const isSnap = m.type === 'snap' && !m.deleted;
   const emojiOnly = m.type === 'text' && !m.deleted && !m.replyTo && EMOJI_ONLY.test(m.body || '');
   // Bubbles in a run "stick" together: inner corners get smaller, the last one gets a tail corner.
   const radius = mine
@@ -254,6 +255,8 @@ function MessageBubble({ m, mine, meId, otherName, seen, groupStart, groupEnd, a
 
   const bubbleClass = emojiOnly
     ? 'px-1'
+    : isSnap
+      ? `${radius} border border-line bg-bubble-in px-3.5 py-2 shadow-sm`
     : isMedia && !m.body && !m.replyTo
       ? `${radius} p-1 ${mine ? 'grad' : 'bg-bubble-in'}`
       : `${radius} ${isMedia ? 'p-1' : 'px-3.5 py-2'} ${
@@ -306,7 +309,7 @@ function MessageBubble({ m, mine, meId, otherName, seen, groupStart, groupEnd, a
         )}
         {showMetaInline && (
           <span className={`float-right ml-2 mt-1.5 ${isMedia ? 'mr-2 mb-1' : '-mb-0.5'} translate-y-0.5`}>
-            <Meta m={m} mine={mine} seen={seen} />
+            <Meta m={m} mine={mine && !isSnap} seen={seen} />
           </span>
         )}
         {emojiOnly && (
@@ -320,10 +323,10 @@ function MessageBubble({ m, mine, meId, otherName, seen, groupStart, groupEnd, a
 
       {m.failed && (
         <div className="mt-1 flex items-center gap-2 text-xs text-rose-400">
-          Not sent
-          <button onClick={() => retrySend(m.clientId)} className="flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 font-semibold">
+          {!isSnap && 'Not sent'}
+          {!isSnap && <button onClick={() => retrySend(m.clientId)} className="flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 font-semibold">
             <RotateCw className="size-3" /> Retry
-          </button>
+          </button>}
           <button onClick={() => discardSend(m.conversationId, m.clientId)} className="rounded-full p-1 hover:bg-rose-500/10" aria-label="Discard">
             <Trash2 className="size-3.5" />
           </button>

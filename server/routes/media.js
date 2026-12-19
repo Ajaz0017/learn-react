@@ -17,7 +17,8 @@ async function sign(req, res) {
     folder: `${userFolder(me.id)}/${kind}`,
     timestamp: Math.round(Date.now() / 1000),
   };
-  if (kind === 'snap') params.type = 'authenticated';
+  // Chat photos/videos/voice notes and snaps are private: only signed URLs can load them.
+  if (kind !== 'avatar') params.type = 'authenticated';
   const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET);
   send(res, 200, {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,

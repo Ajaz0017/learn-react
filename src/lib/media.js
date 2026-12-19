@@ -2,13 +2,17 @@
 const tx = (url, t) => url.replace('/upload/', `/upload/${t}/`);
 const withExt = (url, ext) => url.replace(/\.[a-z0-9]+$/i, `.${ext}`);
 
-export const imageUrl = (m, w = 800) => tx(m.url, `f_auto,q_auto,c_limit,w_${w}`);
-export const blurUrl = (m) => tx(m.url, 'f_auto,q_1,w_24,e_blur:400');
-export const fullImageUrl = (m) => tx(m.url, 'f_auto,q_auto:good,c_limit,w_2400');
-export const videoUrl = (m) => withExt(tx(m.url, 'q_auto,vc_auto'), 'mp4');
-export const posterUrl = (m, w = 700) => withExt(tx(m.url, `so_0,f_auto,q_auto,c_limit,w_${w}`), 'jpg');
-export const audioUrl = (m) => withExt(m.url, 'mp3');
-export const downloadUrl = (m) => tx(m.url, 'fl_attachment');
+// Private media comes with server-signed URLs in `m.urls` (signatures can't be changed client-side);
+// old public uploads still derive their variants from `m.url`.
+export const imageUrl = (m, w = 800) =>
+  m.urls ? (w <= 400 ? m.urls.w400 : w <= 640 ? m.urls.w640 : m.urls.w960) : tx(m.url, `f_auto,q_auto,c_limit,w_${w}`);
+export const blurUrl = (m) => m.urls?.blur || tx(m.url, 'f_auto,q_1,w_24,e_blur:400');
+export const fullImageUrl = (m) => m.urls?.full || tx(m.url, 'f_auto,q_auto:good,c_limit,w_2400');
+export const videoUrl = (m) => m.urls?.video || withExt(tx(m.url, 'q_auto,vc_auto'), 'mp4');
+export const posterUrl = (m, w = 700) =>
+  m.urls ? (w > 700 ? m.urls.posterLarge : m.urls.poster) : withExt(tx(m.url, `so_0,f_auto,q_auto,c_limit,w_${w}`), 'jpg');
+export const audioUrl = (m) => m.urls?.audio || withExt(m.url, 'mp3');
+export const downloadUrl = (m) => m.urls?.download || tx(m.url, 'fl_attachment');
 
 /** Read width/height/duration of a local file before uploading it. */
 export function probeFile(file) {
